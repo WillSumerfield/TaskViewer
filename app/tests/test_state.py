@@ -1,7 +1,8 @@
 import pytest
 
 import taskviewer_protocol as p
-from taskviewer_app.state import OpError
+from taskviewer_app import config
+from taskviewer_app.state import OpError, State
 
 from app_helpers import add, make_tree, register
 
@@ -212,3 +213,32 @@ def test_reset_new_tree_hides_old(state):
     assert state.lifecycle(state.trees[old]) == "hidden"
     assert len(state.trees[old].tasks) == 2
     assert state.trees[new].tasks[new].goal == "fresh"
+
+
+def test_consolidate_size_warning(clock):
+    s = State(clock, consolidate_at=2)
+    register(s)
+    r = make_tree(s)
+    add(s, r)
+    _, w = s.apply(p.AddTask(parent_id=r, goal="b"))
+    assert not any("consolidate" in x for x in w)
+    _, w = s.apply(p.AddTask(parent_id=r, goal="c"))
+    assert any("3 Tasks (limit 2)" in x for x in w)
+
+
+def test_consolidate_finished_tree(state):
+    register(state)
+    r = make_tree(state)
+    a = add(state, r)
+    b = add(state, a)
+    _, w = state.apply(p.SetStatus(task_id=b, status="done"))
+    assert not any("tree finished" in x for x in w)
+    _, w = state.apply(p.SetStatus(task_id=a, status="done"))
+    assert any("tree finished" in x for x in w)
+
+
+def test_consolidate_config(tmp_path):
+    f = tmp_path / "app.toml"
+    assert config.consolidate_at(f) == 8
+    f.write_text("consolidate_at = 5\n")
+    assert config.consolidate_at(f) == 5

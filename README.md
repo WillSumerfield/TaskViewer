@@ -263,6 +263,12 @@ app_state_dir = ""      # use an App elsewhere, e.g. in WSL, or a list of them (
 
 After editing, reload the config (see the key tables above). You can also drag the Board anywhere; it remembers the spot per monitor until it restarts.
 
+The App reads `app.toml` in the same folder (restart the App to apply):
+
+```toml
+consolidate_at = 8      # warn agents to consolidate a tree with more Tasks than this
+```
+
 ## Troubleshooting
 
 - **Board says "App not running":** start any Claude or Codex Session, or run `taskviewer-app` yourself.

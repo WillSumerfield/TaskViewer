@@ -7,6 +7,7 @@ import socket
 import sys
 from pathlib import Path
 
+from . import config
 from .server import Server
 from .state import State
 from .storage import Storage, default_dir
@@ -49,7 +50,7 @@ async def run(root: Path):
     if held is None or already_running(storage):
         print("taskviewer-app already running")
         return
-    state = State()
+    state = State(consolidate_at=config.consolidate_at())
     storage.load(state)
     server = Server(state, storage)
     if state.sweep(server.alive):

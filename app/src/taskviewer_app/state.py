@@ -60,8 +60,10 @@ class State:
     def __init__(self, clock: Callable[[], float] = time.time,
                  proc_start: Callable[[int], float] = process_start,
                  ancestors: Callable[[int], list[int]] = ancestors,
-                 claude_pid: Callable[[int], int] = claude_ancestor):
+                 claude_pid: Callable[[int], int] = claude_ancestor,
+                 consolidate_at: int = 8):
         self.clock = clock
+        self.consolidate_at = consolidate_at
         self.claude_pid = claude_pid
         self.proc_start = proc_start
         self.ancestors = ancestors
@@ -299,6 +301,9 @@ class State:
                 self.task_tree[tid] = tree.id
                 self._touch(tree)
                 warnings += self._status_warnings(tree, tree.tasks[tid])
+                if (n := len(tree.tasks) - 1) > self.consolidate_at:
+                    warnings.append(f"tree has {n} Tasks (limit {self.consolidate_at}): consolidate it; "
+                                    "collapse finished Subtasks into parents, merge sibling goals")
                 return {"task_id": tid}, warnings
             case p.SetStatus():
                 tree, task = self._task(req.task_id)
@@ -421,6 +426,8 @@ class State:
             parent = tree.tasks[task.parent]
             if parent.status not in FINISHED and all(tree.tasks[c].status in FINISHED for c in parent.children):
                 w.append(f"all Subtasks of {parent.id} finished; {parent.id} still {parent.status}")
+            if parent.id == tree.id and all(tree.tasks[c].status in FINISHED for c in parent.children):
+                w.append("tree finished: consolidate it; collapse done Subtasks so the root has at most 3")
             if parent.status in FINISHED and task.status not in FINISHED:
                 w.append(f"{task.id} is open but parent {parent.id} is {parent.status}")
         return w
