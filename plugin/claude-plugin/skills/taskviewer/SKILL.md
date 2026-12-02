@@ -29,10 +29,16 @@ The user watches a live tree of what each Session is trying to achieve. Keep it 
 
 ## Updating
 - `set_status` when you start (active) or finish (done) a Task, and whenever the plan changes.
-- `dropped` for scope cuts or abandoned goals; `delete_task` only for mistakes.
-- `blocked` = the Task needs a user decision or input.
+- `dropped` for scope cuts or abandoned goals; `delete_task` only for mistakes or consolidating.
+- `blocked` = only when you cannot proceed without a user decision/input you have actually asked for this turn. Not for pending work, next steps, optional follow-ups, or questions already answered. Clear it (active/planned) as soon as the user answers. Before ending a turn, re-check every `blocked` Task.
 - `reset_tree` at stopping points: when the user asks, or propose it and call only after they agree. Default keeps the root and clears its Subtasks; `new_tree=True` + goal starts a fresh tree (old one goes Hidden).
 - Heed warnings (e.g. all Subtasks done but parent still active) — fix the parent if it's really done.
 
+## Consolidating
+- Keep the tree small. On a consolidate warning, merge: collapse finished Subtasks into their parent, fold sibling goals into one broader goal (`rename_task`, `move_task`, `delete_task`).
+- When a tree's work is finished, consolidate it: collapse done Subtasks so the root summarizes the outcome in ≤3 children, mark root done.
+- Consolidating never loses unfinished goals; keep open Tasks visible.
+
 ## Waiting on the user
 - Call `set_awaiting` right before ending a turn that asks the user a question you need answered to continue. Not for turns that simply finish.
+- Never `set_awaiting` or leave a Task `blocked` for rhetorical/optional questions ("want me to also…?") or when the turn just reports results.
